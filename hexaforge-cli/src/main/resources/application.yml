@@ -1,0 +1,18 @@
+hexaforge:
+  ai:
+    provider: ollama
+    privacy-mode: LOCAL_ONLY
+    allowed-hosts: []
+    redaction: strict
+    timeout-seconds: 60
+
+spring:
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      init:
+        pull-model-strategy: never
+      chat:
+        options:
+          model: qwen2.5-coder:7b
+          temperature: 0.1
