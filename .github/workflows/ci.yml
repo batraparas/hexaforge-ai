@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    name: Test, ArchUnit, Security & CLI Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Ensure mvnw is executable
+        run: chmod +x mvnw
+
+      - name: Run full test suite (Unit, ArchUnit, EgressGuard, SecretScrubber, Sandbox, CLI)
+        run: ./mvnw -B test
+
+      - name: Verify zero cloud LLM SDKs in default AI adapter build
+        run: |
+          DEPS=$(./mvnw -B -q -pl hexaforge-adapters-ai -am dependency:list -DincludeScope=compile -DoutputFile=/dev/stdout)
+          for forbidden in spring-ai-starter-model-openai spring-ai-starter-model-anthropic spring-ai-starter-model-google-genai spring-ai-starter-model-bedrock; do
+            if echo "$DEPS" | grep -q "$forbidden"; then
+              echo "::error::Forbidden cloud LLM SDK leaked into default compile scope: $forbidden"
+              exit 1
+            fi
+          done
+          echo "Verified: default compile scope is zero-egress (Ollama only)."
+
+      - name: Package executable CLI JAR
+        run: ./mvnw -B package -pl hexaforge-cli -am -DskipTests
+
+      - name: Smoke test CLI audit against sample legacy-order-api
+        run: java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar audit --target ./samples/legacy-order-api
+
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hexaforge-cli-jar
+          path: hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar
+          retention-days: 14
