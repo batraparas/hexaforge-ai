@@ -1,0 +1,32 @@
+# Compiled Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Local secrets & runtime artifacts
+.env
+.env.*
+*.pem
+*.key
+benchmark-report.md
+benchmark-report.json
+golden-master/
+.hexaforge/
