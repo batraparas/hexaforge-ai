@@ -6,8 +6,8 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** PR 2 (`feat/sample-legacy-order-api`) — self-contained Spring Boot 4.2.1 sample API with `baseline` (~700ms), `refactored-db` (~70ms), and `refactored-cache` (~12ms) modes + parity tests green (11/11 total)
-- **Next Action:** Start PR 3 (`feat/analysis-adapter-audit`).
+- **Last Completed Milestone:** PR 3 (`feat/analysis-adapter-audit`) — JavaParser AST scanner (`SafeSourceWalker` + `JavaParserCodeScanner`) implementing `CodeScannerPort` (15/15 tests green)
+- **Next Action:** Start PR 4 (`feat/ai-adapter-security`).
 
 ## Milestone Ledger
 
@@ -15,8 +15,8 @@
 | ---- | ------ | ----- | ------ | --------------- | ----- |
 | 0 | `main` | Initial docs, plan, security policy & public repo | DONE | `99d330d` | Created public repo `batraparas/hexaforge-ai` |
 | 1 | `feat/scaffold-maven-core` | Multi-module Maven + Maven wrapper + pure `hexaforge-core` + ArchUnit | DONE | [#1](https://github.com/batraparas/hexaforge-ai/pull/1) (`1303303`) | Spring Boot 4.2.1 parent, Spring AI 2.1.1 BOM, 8/8 tests green |
-| 2 | `feat/sample-legacy-order-api` | Sample `legacy-order-api` (~700ms / ~70ms / ~12ms modes) | DONE | PR #2 | Byte-for-byte JSON parity, `7 -> 2 -> 0` DB queries, 3/3 integration tests green |
-| 3 | `feat/analysis-adapter-audit` | JavaParser AST scanner & Hexagonal/N+1 audit rules | PENDING | — | Implements `CodeScannerPort` |
+| 2 | `feat/sample-legacy-order-api` | Sample `legacy-order-api` (~700ms / ~70ms / ~12ms modes) | DONE | [#2](https://github.com/batraparas/hexaforge-ai/pull/2) (`d3b7f6e`) | Byte-for-byte JSON parity, `7 -> 2 -> 0` DB queries, 3/3 integration tests green |
+| 3 | `feat/analysis-adapter-audit` | JavaParser AST scanner & Hexagonal/N+1 audit rules | DONE | PR #3 | `SafeSourceWalker` + 5 AST rules, 4/4 tests green |
 | 4 | `feat/ai-adapter-security` | Spring AI engine, `EgressGuard`, `SecretScrubber`, `@Tool`s, contract tests | PENDING | — | Ollama default + stubbed OpenAI-compatible tests |
 | 5 | `feat/sandbox-verify` | Golden-master record/replay + semantic JSON diff | PENDING | — | Fails closed on unallowlisted drift |
 | 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | PENDING | — | `audit`, `suggest`, `apply`, `verify`, `bench` |
