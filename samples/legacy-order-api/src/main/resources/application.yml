@@ -1,0 +1,11 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: legacy-order-api
+
+hexaforge:
+  sample:
+    mode: ${HEXAFORGE_SAMPLE_MODE:baseline}
+    latency-scale: ${HEXAFORGE_LATENCY_SCALE:1.0}
