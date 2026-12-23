@@ -21,6 +21,7 @@
 
   <modules>
     <module>hexaforge-core</module>
+    <module>hexaforge-adapters-analysis</module>
     <module>samples/legacy-order-api</module>
   </modules>
 
