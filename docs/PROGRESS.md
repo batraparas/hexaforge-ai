@@ -6,8 +6,8 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** PR 5 (`feat/sandbox-verify`) — `SemanticJsonDiffer`, `SafePatchPathValidator`, `HttpSandboxRunner`, and `HttpLoadRunner` (45/45 tests green)
-- **Next Action:** Start PR 6 (`feat/bench-cli-reports`).
+- **Last Completed Milestone:** PR 6 (`feat/bench-cli-reports`) — Picocli CLI (`audit`, `suggest`, `apply`, `verify`, `bench`), Markdown + JSON report writers, executable fat JAR, and Docker files (54/54 tests green)
+- **Next Action:** Start PR 7 (`ci/github-actions-hardening`).
 
 ## Milestone Ledger
 
@@ -18,8 +18,8 @@
 | 2 | `feat/sample-legacy-order-api` | Sample `legacy-order-api` (~700ms / ~70ms / ~12ms modes) | DONE | [#2](https://github.com/batraparas/hexaforge-ai/pull/2) (`d3b7f6e`) | Byte-for-byte JSON parity, `7 -> 2 -> 0` DB queries, 3/3 integration tests green |
 | 3 | `feat/analysis-adapter-audit` | JavaParser AST scanner & Hexagonal/N+1 audit rules | DONE | [#3](https://github.com/batraparas/hexaforge-ai/pull/3) (`3f1a008`) | `SafeSourceWalker` + 5 AST rules, 4/4 tests green |
 | 4 | `feat/ai-adapter-security` | Spring AI engine, `EgressGuard`, `SecretScrubber`, `@Tool`s, contract tests | DONE | [#4](https://github.com/batraparas/hexaforge-ai/pull/4) (`6bda287`) | Zero cloud SDKs in default build; 16/16 tests green |
-| 5 | `feat/sandbox-verify` | Golden-master record/replay + semantic JSON diff | DONE | PR #5 | Fails closed on drift; 14/14 tests green |
-| 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | PENDING | — | `audit`, `suggest`, `apply`, `verify`, `bench` |
+| 5 | `feat/sandbox-verify` | Golden-master record/replay + semantic JSON diff | DONE | [#5](https://github.com/batraparas/hexaforge-ai/pull/5) (`07e7890`) | Fails closed on drift; 14/14 tests green |
+| 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | DONE | PR #6 | Executable fat JAR + 9/9 CLI/report tests green |
 | 7 | `ci/github-actions-hardening` | GitHub Actions CI + README polish | PENDING | — | Full test + ArchUnit + security verification |
 
 ## Local Environment Notes

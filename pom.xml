@@ -24,6 +24,7 @@
     <module>hexaforge-adapters-analysis</module>
     <module>hexaforge-adapters-ai</module>
     <module>hexaforge-adapters-sandbox</module>
+    <module>hexaforge-cli</module>
     <module>samples/legacy-order-api</module>
   </modules>
 
