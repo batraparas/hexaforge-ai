@@ -2,6 +2,7 @@
 
 **Audit, refactor, verify, and benchmark legacy Spring Boot APIs with Hexagonal Architecture discipline — local-first, zero-egress by default, and provider-portable.**
 
+[![CI](https://github.com/batraparas/hexaforge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/batraparas/hexaforge-ai/actions/workflows/ci.yml)
 [![Java 21+](https://img.shields.io/badge/Java-21%2B-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![Spring Boot 4.2.1](https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Spring AI 2.1.1](https://img.shields.io/badge/Spring%20AI-2.1.1-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-ai)
@@ -46,18 +47,22 @@ hexaforge-ai/
 > Requires **Java 21+**. Maven is bundled via `./mvnw` (`mvnw.cmd` on Windows).
 
 ```bash
-# Build and run all unit, ArchUnit, egress, redaction, and sandbox tests
+# Build and run all 54 unit, ArchUnit, egress, redaction, sandbox, and CLI tests
 ./mvnw test
 
+# Package the executable CLI JAR
+./mvnw package -pl hexaforge-cli -am -DskipTests
+
 # Local-only zero-egress workflow (default)
-hexaforge audit   --target ./samples/legacy-order-api
-hexaforge suggest --target ./samples/legacy-order-api
-hexaforge verify  --target ./samples/legacy-order-api
-hexaforge bench   --target ./samples/legacy-order-api --out ./benchmark-report.md
+java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar audit   --target ./samples/legacy-order-api
+java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar suggest --target ./samples/legacy-order-api
+java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar verify  --baseline http://localhost:8080/api/v1/baseline --candidate http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001
+java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar bench   --target legacy-order-api --baseline http://localhost:8080/api/v1/baseline --refactored-db http://localhost:8080/api/v1/refactored-db --refactored-cache http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001 --out ./benchmark-report.md
 
 # Opt-in remote OpenAI-compatible provider
 HEXAFORGE_LLM_API_KEY=sk-... \
-hexaforge suggest --target ./samples/legacy-order-api \
+java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar suggest \
+  --target ./samples/legacy-order-api \
   --provider openai-compatible \
   --base-url https://api.openai.com \
   --model gpt-4o-mini \

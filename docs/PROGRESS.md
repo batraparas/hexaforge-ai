@@ -6,8 +6,8 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** PR 6 (`feat/bench-cli-reports`) — Picocli CLI (`audit`, `suggest`, `apply`, `verify`, `bench`), Markdown + JSON report writers, executable fat JAR, and Docker files (54/54 tests green)
-- **Next Action:** Start PR 7 (`ci/github-actions-hardening`).
+- **Last Completed Milestone:** PR 7 (`ci/github-actions-hardening`) — all 7 planned PRs completed!
+- **Next Action:** Optional: cut `v0.1.0` GitHub release or add additional Spring AI provider adapters (Anthropic / Google GenAI / Bedrock).
 
 ## Milestone Ledger
 
@@ -19,8 +19,8 @@
 | 3 | `feat/analysis-adapter-audit` | JavaParser AST scanner & Hexagonal/N+1 audit rules | DONE | [#3](https://github.com/batraparas/hexaforge-ai/pull/3) (`3f1a008`) | `SafeSourceWalker` + 5 AST rules, 4/4 tests green |
 | 4 | `feat/ai-adapter-security` | Spring AI engine, `EgressGuard`, `SecretScrubber`, `@Tool`s, contract tests | DONE | [#4](https://github.com/batraparas/hexaforge-ai/pull/4) (`6bda287`) | Zero cloud SDKs in default build; 16/16 tests green |
 | 5 | `feat/sandbox-verify` | Golden-master record/replay + semantic JSON diff | DONE | [#5](https://github.com/batraparas/hexaforge-ai/pull/5) (`07e7890`) | Fails closed on drift; 14/14 tests green |
-| 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | DONE | PR #6 | Executable fat JAR + 9/9 CLI/report tests green |
-| 7 | `ci/github-actions-hardening` | GitHub Actions CI + README polish | PENDING | — | Full test + ArchUnit + security verification |
+| 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | DONE | [#6](https://github.com/batraparas/hexaforge-ai/pull/6) (`e7283cb`) | Executable fat JAR + 9/9 CLI/report tests green |
+| 7 | `ci/github-actions-hardening` | GitHub Actions CI + README polish | DONE | PR #7 | Tests, ArchUnit, zero-egress SDK check, JAR build, smoke test |
 
 ## Local Environment Notes
 
@@ -33,4 +33,5 @@
 
 ## Verification Log
 
-_(Updated after each PR)_
+- **Full reactor `./mvnw.cmd test`:** **54/54 tests passing** across 7 modules (`hexaforge-core`: 8, `hexaforge-adapters-analysis`: 4, `hexaforge-adapters-ai`: 16, `hexaforge-adapters-sandbox`: 14, `hexaforge-cli`: 9, `legacy-order-api`: 3).
+- **Executable CLI JAR:** `java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar --help` exits `0`.
