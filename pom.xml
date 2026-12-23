@@ -23,6 +23,7 @@
     <module>hexaforge-core</module>
     <module>hexaforge-adapters-analysis</module>
     <module>hexaforge-adapters-ai</module>
+    <module>hexaforge-adapters-sandbox</module>
     <module>samples/legacy-order-api</module>
   </modules>
 
