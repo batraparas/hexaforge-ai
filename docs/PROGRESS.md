@@ -6,15 +6,15 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** Initial repository setup & documentation (in progress)
-- **Next Action:** Push initial commit to public GitHub repo `batraparas/hexaforge-ai`, then start PR 1 (`feat/scaffold-maven-core`).
+- **Last Completed Milestone:** PR 1 (`feat/scaffold-maven-core`) — Maven wrapper, multi-module root POM, pure `hexaforge-core`, ArchUnit & unit tests passing (8/8)
+- **Next Action:** Start PR 2 (`feat/sample-legacy-order-api`).
 
 ## Milestone Ledger
 
 | PR # | Branch | Title | Status | PR URL / Commit | Notes |
 | ---- | ------ | ----- | ------ | --------------- | ----- |
-| 0 | `main` | Initial docs, plan, security policy & public repo | IN_PROGRESS | pending | Creating repo `batraparas/hexaforge-ai` |
-| 1 | `feat/scaffold-maven-core` | Multi-module Maven + Maven wrapper + pure `hexaforge-core` + ArchUnit | PENDING | — | Spring Boot 4.2.1 parent, Spring AI 2.1.1 BOM |
+| 0 | `main` | Initial docs, plan, security policy & public repo | DONE | `99d330d` | Created public repo `batraparas/hexaforge-ai` |
+| 1 | `feat/scaffold-maven-core` | Multi-module Maven + Maven wrapper + pure `hexaforge-core` + ArchUnit | DONE | PR #1 | Spring Boot 4.2.1 parent, Spring AI 2.1.1 BOM, 8/8 tests green |
 | 2 | `feat/sample-legacy-order-api` | Sample `legacy-order-api` (~700ms / ~70ms / ~12ms modes) | PENDING | — | Zero external DB required for local tests |
 | 3 | `feat/analysis-adapter-audit` | JavaParser AST scanner & Hexagonal/N+1 audit rules | PENDING | — | Implements `CodeScannerPort` |
 | 4 | `feat/ai-adapter-security` | Spring AI engine, `EgressGuard`, `SecretScrubber`, `@Tool`s, contract tests | PENDING | — | Ollama default + stubbed OpenAI-compatible tests |

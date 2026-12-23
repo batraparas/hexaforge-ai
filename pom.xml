@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.1</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.hexaforge</groupId>
+  <artifactId>hexaforge-ai</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+
+  <name>hexaforge-ai</name>
+  <description>HexaForge AI — Local-first Hexagonal Refactoring, Verification, and Benchmarking CLI</description>
+
+  <modules>
+    <module>hexaforge-core</module>
+  </modules>
+
+  <properties>
+    <java.version>21</java.version>
+    <maven.compiler.source>${java.version}</maven.compiler.source>
+    <maven.compiler.target>${java.version}</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <spring-ai.version>2.1.1</spring-ai.version>
+    <archunit.version>1.3.0</archunit.version>
+    <javaparser.version>3.26.2</javaparser.version>
+    <picocli.version>4.7.6</picocli.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit-junit5</artifactId>
+        <version>${archunit.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.github.javaparser</groupId>
+        <artifactId>javaparser-symbol-solver-core</artifactId>
+        <version>${javaparser.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>info.picocli</groupId>
+        <artifactId>picocli</artifactId>
+        <version>${picocli.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <profiles>
+    <profile>
+      <id>openai</id>
+      <properties>
+        <hexaforge.provider.openai.enabled>true</hexaforge.provider.openai.enabled>
+      </properties>
+    </profile>
+    <profile>
+      <id>anthropic</id>
+      <properties>
+        <hexaforge.provider.anthropic.enabled>true</hexaforge.provider.anthropic.enabled>
+      </properties>
+    </profile>
+    <profile>
+      <id>google-genai</id>
+      <properties>
+        <hexaforge.provider.google-genai.enabled>true</hexaforge.provider.google-genai.enabled>
+      </properties>
+    </profile>
+    <profile>
+      <id>bedrock</id>
+      <properties>
+        <hexaforge.provider.bedrock.enabled>true</hexaforge.provider.bedrock.enabled>
+      </properties>
+    </profile>
+    <profile>
+      <id>all-providers</id>
+      <properties>
+        <hexaforge.provider.openai.enabled>true</hexaforge.provider.openai.enabled>
+        <hexaforge.provider.anthropic.enabled>true</hexaforge.provider.anthropic.enabled>
+        <hexaforge.provider.google-genai.enabled>true</hexaforge.provider.google-genai.enabled>
+        <hexaforge.provider.bedrock.enabled>true</hexaforge.provider.bedrock.enabled>
+      </properties>
+    </profile>
+  </profiles>
+</project>
