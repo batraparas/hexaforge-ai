@@ -20,7 +20,7 @@ public final class SafeSourceWalker {
 
     public static final long MAX_FILE_SIZE_BYTES = 2L * 1024L * 1024L;
 
-    private static final Set<String> SKIPPED_DIRECTORIES = Set.of("target", ".git", "node_modules");
+    private static final Set<String> SKIPPED_DIRECTORIES = Set.of("target", ".git", ".mvn", "node_modules");
 
     private SafeSourceWalker() {
     }

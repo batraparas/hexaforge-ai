@@ -217,6 +217,19 @@ class HttpLlmAdvisorAdapterContractTest {
         lastRequestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
     }
 
+    @Test
+    void resolvesOpenAiCompatibleChatCompletionsUrlsWithoutDuplicateV1() {
+        assertThat(HttpLlmAdvisorAdapter.resolveOpenAiChatCompletionsEndpoint(
+            URI.create("https://api.openai.com")))
+            .hasToString("https://api.openai.com/v1/chat/completions");
+        assertThat(HttpLlmAdvisorAdapter.resolveOpenAiChatCompletionsEndpoint(
+            URI.create("https://generativelanguage.googleapis.com/v1beta/openai")))
+            .hasToString("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+        assertThat(HttpLlmAdvisorAdapter.resolveOpenAiChatCompletionsEndpoint(
+            URI.create("https://api.groq.com/openai/v1/")))
+            .hasToString("https://api.groq.com/openai/v1/chat/completions");
+    }
+
     private static void respondJson(HttpExchange exchange, int status, String body) throws IOException {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");
