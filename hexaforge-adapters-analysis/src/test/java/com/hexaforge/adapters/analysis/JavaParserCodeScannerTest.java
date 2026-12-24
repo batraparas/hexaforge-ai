@@ -281,6 +281,70 @@ class JavaParserCodeScannerTest {
         assertThat(report.findings()).isEmpty();
     }
 
+    @Test
+    void avoidsRealWorldFalsePositivesFromOssScans(@TempDir Path tempDir) throws IOException {
+        Path sourceDir = tempDir.resolve("src/main/java/com/example/web");
+        Files.createDirectories(sourceDir);
+        Files.writeString(
+                sourceDir.resolve("OssRegressionSample.java"),
+                """
+                package com.example.web;
+
+                import java.util.List;
+                import java.util.Optional;
+                import org.springframework.stereotype.Controller;
+                import org.springframework.web.bind.annotation.GetMapping;
+                import org.springframework.web.bind.annotation.PostMapping;
+
+                @Controller
+                public class OssRegressionSample {
+
+                    private final TagMapper tagMapper;
+                    private final ArticleService articleService;
+                    private final CommentService commentService;
+
+                    public OssRegressionSample(
+                            TagMapper tagMapper,
+                            ArticleService articleService,
+                            CommentService commentService) {
+                        this.tagMapper = tagMapper;
+                        this.articleService = articleService;
+                        this.commentService = commentService;
+                    }
+
+                    @GetMapping("/new")
+                    public String initCreationForm() {
+                        return "form";
+                    }
+
+                    @PostMapping("/comments")
+                    public void createComment(String slug, String body) {
+                        articleService.findBySlug(slug);
+                        commentService.save(slug, body);
+                    }
+
+                    public void attachTags(List<String> tags) {
+                        for (String tag : tags) {
+                            Optional.ofNullable(tagMapper.findTag(tag))
+                                    .orElseGet(() -> tagMapper.insertTag(tag));
+                        }
+                    }
+                }
+                """,
+                StandardCharsets.UTF_8);
+
+        AuditReport report = scanner.scan(tempDir);
+
+        assertThat(report.findings())
+                .noneMatch(f -> f.rule().equals("missing-cache-boundary"));
+        assertThat(report.findings())
+                .noneMatch(f -> f.rule().equals("sequential-downstream-calls"));
+        assertThat(report.findings())
+                .filteredOn(f -> f.rule().equals("n-plus-one-loop-call"))
+                .hasSize(2)
+                .allMatch(f -> f.message().contains("tagMapper."));
+    }
+
     private static Path resolveLegacyOrderApiDir() {
         List<Path> candidates =
                 List.of(

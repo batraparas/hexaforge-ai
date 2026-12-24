@@ -340,6 +340,9 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
             String relativePath,
             List<String> lines,
             List<RawFinding> findings) {
+        if (isMutationMethod(method)) {
+            return;
+        }
         Set<String> distinctDownstreamScopes = new LinkedHashSet<>();
         int firstLine = Integer.MAX_VALUE;
         int lastLine = Integer.MIN_VALUE;
@@ -389,8 +392,12 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
         if (classCacheable) {
             return;
         }
+        boolean isRestEndpointClass = hasAnyAnnotation(type, "RestController");
         for (MethodDeclaration method : type.getMethods()) {
-            if (hasAnyAnnotation(method, "GetMapping") && !hasAnyAnnotation(method, "Cacheable")) {
+            boolean isDataHandler = isRestEndpointClass || hasAnyAnnotation(method, "ResponseBody");
+            if (isDataHandler
+                    && hasAnyAnnotation(method, "GetMapping")
+                    && !hasAnyAnnotation(method, "Cacheable")) {
                 int startLine = startLine(method);
                 int endLine = endLine(method);
                 findings.add(
@@ -679,12 +686,28 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
         return false;
     }
 
+    private static boolean isMutationMethod(MethodDeclaration method) {
+        if (hasAnyAnnotation(method, "PostMapping", "PutMapping", "PatchMapping", "DeleteMapping")) {
+            return true;
+        }
+        String nameLower = method.getNameAsString().toLowerCase(Locale.ROOT);
+        return nameLower.startsWith("create")
+                || nameLower.startsWith("update")
+                || nameLower.startsWith("delete")
+                || nameLower.startsWith("remove")
+                || nameLower.startsWith("save")
+                || nameLower.startsWith("insert")
+                || nameLower.startsWith("favorite")
+                || nameLower.startsWith("unfavorite");
+    }
+
     private static boolean isLikelyLoopIoCall(MethodCallExpr call) {
-        String scopeLower =
-                call.getScope()
-                        .map(scope -> scope.toString().toLowerCase(Locale.ROOT))
+        String receiverLower =
+                extractReceiverName(call)
+                        .map(name -> name.toLowerCase(Locale.ROOT))
                         .orElse("");
-        if (LOOP_SCOPE_MARKERS.stream().anyMatch(scopeLower::contains)) {
+        if (!receiverLower.isEmpty()
+                && LOOP_SCOPE_MARKERS.stream().anyMatch(receiverLower::contains)) {
             return true;
         }
         String methodLower = call.getNameAsString().toLowerCase(Locale.ROOT);
