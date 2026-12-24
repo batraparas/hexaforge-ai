@@ -26,7 +26,8 @@
 | 10 | `docs/update-readme` | README update (JAVA_ANTIPATTERN rules, `apply`, Spring AI table) | DONE | [#10](https://github.com/batraparas/hexaforge-ai/pull/10) (`e4cb658`) | Updated docs & test counts |
 | 11 | `fix/real-world-audit-signal` | Real OSS audit validation & signal-to-noise fixes | DONE | [#11](https://github.com/batraparas/hexaforge-ai/pull/11) (`601cde3`) | PetClinic `27→16`, RealWorld `40→31` findings; 61/61 tests green |
 | 12 | `fix/skip-mvn-and-openai-url` | Skip `.mvn/`, ignore collection accessors, fix Gemini URL | DONE | [#12](https://github.com/batraparas/hexaforge-ai/pull/12) (`6c6995a`) | Live Google AI Studio `suggest` verified end-to-end |
-| 13 | `feat/dx-presets-and-launcher` | `hexaforge` launcher scripts, provider presets, `.env.local` | DONE | PR #13 | Real OSS PR: [spring-flashapi#60](https://github.com/HackermanMe/spring-flashapi/pull/60) |
+| 13 | `feat/dx-presets-and-launcher` | `hexaforge` launcher scripts, provider presets, `.env.local` | DONE | [#13](https://github.com/batraparas/hexaforge-ai/pull/13) (`2e0df61`) | Real OSS PR: [spring-flashapi#60](https://github.com/HackermanMe/spring-flashapi/pull/60) |
+| 14 | `docs/live-demo-and-usage` | Live `docs/DEMO.md` + streamlined `README.md` usage guide | DONE | PR #14 | Real measured bench: `785.84ms → 99.97ms → 6.35ms` (`PASS`) |
 
 ## Local Environment Notes
 

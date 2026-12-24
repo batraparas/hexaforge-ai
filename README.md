@@ -51,25 +51,73 @@ hexaforge-ai/
 └── docs/                         # Architecture, development plan, resumable progress ledger
 ```
 
+## Live Demo Results
+
+Captured live against `samples/legacy-order-api` at full latency scale — see the full walkthrough and output in [docs/DEMO.md](docs/DEMO.md):
+
+| Scenario | p50 (ms) | p95 (ms) | RPS | DB Queries | Cache Hit | Improvement | Parity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `baseline` | 785.84 | 831.08 | 1.28 | 7 | 0.0% | — | — |
+| `refactored-db` | 99.97 | 102.37 | 10.07 | 2 | 0.0% | **87.3% faster** | `PASS` |
+| `refactored-cache` | 6.35 | 7.03 | 153.98 | 0 | 100.0% | **99.2% faster** | `PASS` |
+
 ## Quickstart
 
-> Requires **Java 21+**. Maven is bundled via `./mvnw` (`mvnw.cmd` on Windows).
+> Requires **Java 21+**. Maven is bundled via `./mvnw` (`mvnw.cmd` on Windows). The `./hexaforge` (`.\hexaforge.cmd`) launcher builds the CLI JAR automatically on first run.
+
+### 1. Offline Commands (No API Key, No LLM Required)
+
+```powershell
+# Audit any Java / Spring Boot project
+.\hexaforge.cmd audit --target .\samples\legacy-order-api
+
+# Dry-run validate a unified diff for path traversal / .git escapes
+.\hexaforge.cmd apply --target .\samples\legacy-order-api --diff-file .\change.patch
+
+# Verify golden-master semantic JSON parity between two running endpoints
+.\hexaforge.cmd verify `
+  --baseline http://localhost:18080/api/v1/baseline `
+  --candidate http://localhost:18080/api/v1/refactored-cache `
+  --paths /orders/ORD-1001,/orders/ORD-1002
+
+# Benchmark baseline vs refactored-db vs refactored-cache and export Markdown
+.\hexaforge.cmd bench `
+  --target legacy-order-api `
+  --baseline http://localhost:18080/api/v1/baseline `
+  --refactored-db http://localhost:18080/api/v1/refactored-db `
+  --refactored-cache http://localhost:18080/api/v1/refactored-cache `
+  --paths /orders/ORD-1001 `
+  --out benchmark-report.md
+```
+
+### 2. AI Suggestions (`suggest`)
+
+**Option A — Local Ollama (default, zero-egress):**
+```powershell
+ollama pull qwen2.5-coder:7b
+.\hexaforge.cmd suggest --target .\samples\legacy-order-api
+```
+
+**Option B — Cloud preset (`gemini`, `openai`, `groq`):**
+
+Save your key once in `.env.local` (already git-ignored, never echoed or logged):
+```powershell
+"HEXAFORGE_LLM_API_KEY=" + (Get-Clipboard).Trim() | Set-Content -Path .env.local -NoNewline
+```
+
+Then run a single line:
+```powershell
+.\hexaforge.cmd suggest --target .\samples\legacy-order-api --provider gemini --allow-egress
+.\hexaforge.cmd suggest --target .\samples\legacy-order-api --provider openai --allow-egress
+.\hexaforge.cmd suggest --target .\samples\legacy-order-api --provider groq   --allow-egress
+```
+
+*(On macOS/Linux, replace `.\hexaforge.cmd` with `./hexaforge`.)*
+
+### 3. Run the Full Test Suite
 
 ```bash
-# Build and run all unit, ArchUnit, egress, redaction, sandbox, and CLI tests
 ./mvnw test
-
-# Local-only zero-egress workflow (default — launcher auto-builds JAR on first run)
-./hexaforge audit   --target ./samples/legacy-order-api
-./hexaforge suggest --target ./samples/legacy-order-api
-./hexaforge apply   --target ./samples/legacy-order-api --diff-file ./change.patch
-./hexaforge verify  --baseline http://localhost:8080/api/v1/baseline --candidate http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001
-./hexaforge bench   --target legacy-order-api --baseline http://localhost:8080/api/v1/baseline --refactored-db http://localhost:8080/api/v1/refactored-db --refactored-cache http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001 --out ./benchmark-report.md
-
-# Built-in cloud presets (reads HEXAFORGE_LLM_API_KEY from env or .env.local — never logged)
-.\hexaforge.cmd suggest --target ./samples/legacy-order-api --provider gemini --allow-egress
-.\hexaforge.cmd suggest --target ./samples/legacy-order-api --provider openai --allow-egress
-.\hexaforge.cmd suggest --target ./samples/legacy-order-api --provider groq   --allow-egress
 ```
 
 ## Real-World Open-Source Validation
