@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.hexaforge.core.model.AuditFinding;
 import com.hexaforge.core.model.AuditReport;
 import com.hexaforge.core.model.FindingCategory;
+import com.hexaforge.core.model.FindingSeverity;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,6 +13,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -133,6 +135,150 @@ class JavaParserCodeScannerTest {
         List<Path> walked = SafeSourceWalker.walkJavaFiles(tempDir);
 
         assertThat(walked).containsExactly(mainFile.toRealPath());
+    }
+
+    @Test
+    void detectsAllFiveJavaAntipatternRules(@TempDir Path tempDir) throws IOException {
+        Path serviceFile = tempDir.resolve("src/main/java/com/example/order/OrderProcessor.java");
+        Files.createDirectories(serviceFile.getParent());
+        Files.writeString(
+                serviceFile,
+                """
+                package com.example.order;
+
+                import jakarta.inject.Inject;
+                import java.util.List;
+                import java.util.Optional;
+                import org.springframework.beans.factory.annotation.Autowired;
+
+                public class OrderProcessor {
+
+                    @Autowired
+                    private PaymentGateway paymentGateway;
+
+                    @Inject
+                    private Optional<String> defaultCurrency;
+
+                    public String process(List<String> items, Optional<String> customerId) {
+                        Optional<String> localNote = Optional.of("vip");
+                        String summary = "";
+                        for (String item : items) {
+                            summary += item;
+                        }
+                        var suffix = "";
+                        int idx = 0;
+                        while (idx < 2) {
+                            suffix += "!";
+                            idx++;
+                        }
+                        try {
+                            return paymentGateway.charge(
+                                    customerId.get(),
+                                    defaultCurrency.get(),
+                                    localNote.get())
+                                    + summary
+                                    + suffix;
+                        } catch (IllegalStateException ignored) {
+                        } catch (RuntimeException ex) {
+                            ex.printStackTrace();
+                        }
+                        return "";
+                    }
+                }
+                """,
+                StandardCharsets.UTF_8);
+
+        AuditReport report = scanner.scan(tempDir);
+
+        List<AuditFinding> antipatterns =
+                report.findings().stream()
+                        .filter(f -> f.category() == FindingCategory.JAVA_ANTIPATTERN)
+                        .toList();
+
+        assertThat(antipatterns)
+                .extracting(AuditFinding::rule, AuditFinding::severity)
+                .containsExactlyInAnyOrder(
+                        Tuple.tuple("field-injection", FindingSeverity.MEDIUM),
+                        Tuple.tuple("field-injection", FindingSeverity.MEDIUM),
+                        Tuple.tuple("string-concat-in-loop", FindingSeverity.LOW),
+                        Tuple.tuple("string-concat-in-loop", FindingSeverity.LOW),
+                        Tuple.tuple("unchecked-optional-get", FindingSeverity.MEDIUM),
+                        Tuple.tuple("unchecked-optional-get", FindingSeverity.MEDIUM),
+                        Tuple.tuple("unchecked-optional-get", FindingSeverity.MEDIUM),
+                        Tuple.tuple("empty-catch-block", FindingSeverity.HIGH),
+                        Tuple.tuple("print-stack-trace", FindingSeverity.LOW));
+        assertThat(antipatterns)
+                .allSatisfy(finding -> assertThat(finding.recommendation()).isNotBlank());
+    }
+
+    @Test
+    void scansCleanIdiomaticJavaWithZeroAntipatternFindings(@TempDir Path tempDir)
+            throws IOException {
+        Path serviceFile =
+                tempDir.resolve("src/main/java/com/example/order/CleanOrderProcessor.java");
+        Files.createDirectories(serviceFile.getParent());
+        Files.writeString(
+                serviceFile,
+                """
+                package com.example.order;
+
+                import java.util.List;
+                import java.util.Optional;
+                import java.util.logging.Logger;
+
+                public class CleanOrderProcessor {
+
+                    private static final Logger LOG =
+                            Logger.getLogger(CleanOrderProcessor.class.getName());
+
+                    private final PaymentGateway paymentGateway;
+
+                    public CleanOrderProcessor(PaymentGateway paymentGateway) {
+                        this.paymentGateway = paymentGateway;
+                    }
+
+                    public String process(
+                            List<String> items,
+                            Optional<String> customerId,
+                            Optional<String> couponCode) {
+                        StringBuilder sb = new StringBuilder();
+                        int totalLength = 0;
+                        for (String item : items) {
+                            sb.append(item);
+                            totalLength += item.length();
+                        }
+                        String label = "count=";
+                        label += totalLength;
+
+                        String customer = customerId.orElseThrow();
+                        String coupon = "";
+                        if (couponCode.isPresent()) {
+                            coupon = couponCode.get();
+                        }
+
+                        Optional<String> region = Optional.of("US");
+                        String regionValue = "default";
+                        if (!region.isEmpty()) {
+                            regionValue = region.get();
+                        }
+
+                        try {
+                            return paymentGateway.charge(customer, coupon, regionValue)
+                                    + sb
+                                    + label;
+                        } catch (RuntimeException ex) {
+                            LOG.warning("Charge failed: " + ex.getMessage());
+                            throw ex;
+                        }
+                    }
+                }
+                """,
+                StandardCharsets.UTF_8);
+
+        AuditReport report = scanner.scan(tempDir);
+
+        assertThat(report.filesScanned()).isEqualTo(1);
+        assertThat(report.findings()).isEmpty();
     }
 
     private static Path resolveLegacyOrderApiDir() {
