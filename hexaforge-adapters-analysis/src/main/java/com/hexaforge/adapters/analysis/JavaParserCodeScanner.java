@@ -14,12 +14,15 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
+import com.github.javaparser.ast.expr.StringLiteralExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
+import com.github.javaparser.ast.stmt.CatchClause;
 import com.github.javaparser.ast.stmt.DoStmt;
 import com.github.javaparser.ast.stmt.ForEachStmt;
 import com.github.javaparser.ast.stmt.ForStmt;
@@ -45,6 +48,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * JavaParser-based AST implementation of {@link CodeScannerPort} enforcing Hexagonal Architecture
@@ -161,11 +165,17 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
             Map<String, String> fieldTypes = collectFieldTypes(type);
             checkControllerRepositoryLeakage(type, fieldTypes, relativePath, lines, findings);
             checkMissingCacheBoundary(type, relativePath, lines, findings);
+            checkFieldInjection(type, relativePath, lines, findings);
 
             for (MethodDeclaration method : type.getMethods()) {
+                Map<String, String> scopeTypes = collectMethodScopeTypes(method, fieldTypes);
                 checkLongMethod(method, relativePath, lines, findings);
                 checkNPlusOneQueries(method, relativePath, lines, findings);
-                checkSequentialIo(method, fieldTypes, relativePath, lines, findings);
+                checkSequentialIo(method, scopeTypes, relativePath, lines, findings);
+                checkEmptyCatchBlocks(method, relativePath, lines, findings);
+                checkPrintStackTrace(method, relativePath, lines, findings);
+                checkUncheckedOptionalGet(method, scopeTypes, relativePath, lines, findings);
+                checkStringConcatInLoop(method, scopeTypes, relativePath, lines, findings);
             }
         }
     }
@@ -326,11 +336,10 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
 
     private void checkSequentialIo(
             MethodDeclaration method,
-            Map<String, String> fieldTypes,
+            Map<String, String> scopeTypes,
             String relativePath,
             List<String> lines,
             List<RawFinding> findings) {
-        Map<String, String> scopeTypes = collectMethodScopeTypes(method, fieldTypes);
         Set<String> distinctDownstreamScopes = new LinkedHashSet<>();
         int firstLine = Integer.MAX_VALUE;
         int lastLine = Integer.MIN_VALUE;
@@ -400,6 +409,176 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
         }
     }
 
+    private void checkFieldInjection(
+            ClassOrInterfaceDeclaration type,
+            String relativePath,
+            List<String> lines,
+            List<RawFinding> findings) {
+        for (FieldDeclaration field : type.getFields()) {
+            if (!hasAnyAnnotation(field, "Autowired", "Inject")) {
+                continue;
+            }
+            String fieldNames =
+                    field.getVariables().stream()
+                            .map(VariableDeclarator::getNameAsString)
+                            .collect(Collectors.joining(", "));
+            int startLine = startLine(field);
+            int endLine = endLine(field);
+            findings.add(
+                    new RawFinding(
+                            FindingCategory.JAVA_ANTIPATTERN,
+                            FindingSeverity.MEDIUM,
+                            relativePath,
+                            startLine,
+                            endLine,
+                            "field-injection",
+                            "Field '%s' in '%s' uses field injection"
+                                    .formatted(fieldNames, type.getNameAsString()),
+                            extractCodeSlice(lines, startLine),
+                            "Use constructor injection with final fields for immutability and easier unit testing."));
+        }
+    }
+
+    private void checkEmptyCatchBlocks(
+            MethodDeclaration method,
+            String relativePath,
+            List<String> lines,
+            List<RawFinding> findings) {
+        for (CatchClause catchClause : method.findAll(CatchClause.class)) {
+            if (!catchClause.getBody().getStatements().isEmpty()) {
+                continue;
+            }
+            int startLine = startLine(catchClause);
+            int endLine = endLine(catchClause);
+            findings.add(
+                    new RawFinding(
+                            FindingCategory.JAVA_ANTIPATTERN,
+                            FindingSeverity.HIGH,
+                            relativePath,
+                            startLine,
+                            endLine,
+                            "empty-catch-block",
+                            "Empty catch block for '%s' in method '%s'"
+                                    .formatted(
+                                            catchClause.getParameter().getType().asString(),
+                                            method.getNameAsString()),
+                            extractCodeSlice(lines, startLine),
+                            "Log with context, rethrow, or handle explicitly instead of silently swallowing exceptions."));
+        }
+    }
+
+    private void checkPrintStackTrace(
+            MethodDeclaration method,
+            String relativePath,
+            List<String> lines,
+            List<RawFinding> findings) {
+        for (MethodCallExpr call : method.findAll(MethodCallExpr.class)) {
+            if (!"printStackTrace".equals(call.getNameAsString())
+                    || !call.getArguments().isEmpty()) {
+                continue;
+            }
+            int startLine = startLine(call);
+            int endLine = endLine(call);
+            findings.add(
+                    new RawFinding(
+                            FindingCategory.JAVA_ANTIPATTERN,
+                            FindingSeverity.LOW,
+                            relativePath,
+                            startLine,
+                            endLine,
+                            "print-stack-trace",
+                            "Call to '%s' in method '%s' writes raw stack trace output"
+                                    .formatted(call, method.getNameAsString()),
+                            extractCodeSlice(lines, startLine),
+                            "Use a structured logger (SLF4J) instead of writing raw stack traces to stdout/stderr."));
+        }
+    }
+
+    private void checkUncheckedOptionalGet(
+            MethodDeclaration method,
+            Map<String, String> scopeTypes,
+            String relativePath,
+            List<String> lines,
+            List<RawFinding> findings) {
+        List<MethodCallExpr> calls = method.findAll(MethodCallExpr.class);
+        Set<String> guardedReceivers = new LinkedHashSet<>();
+        for (MethodCallExpr call : calls) {
+            String methodName = call.getNameAsString();
+            if (("isPresent".equals(methodName) || "isEmpty".equals(methodName))
+                    && call.getArguments().isEmpty()) {
+                extractReceiverName(call).ifPresent(guardedReceivers::add);
+            }
+        }
+
+        for (MethodCallExpr call : calls) {
+            if (!"get".equals(call.getNameAsString()) || !call.getArguments().isEmpty()) {
+                continue;
+            }
+            Optional<String> receiver = extractReceiverName(call);
+            if (receiver.isEmpty()) {
+                continue;
+            }
+            String receiverName = receiver.get();
+            String receiverType = scopeTypes.get(receiverName);
+            if (receiverType == null
+                    || !receiverType.contains("Optional")
+                    || guardedReceivers.contains(receiverName)) {
+                continue;
+            }
+            int startLine = startLine(call);
+            int endLine = endLine(call);
+            findings.add(
+                    new RawFinding(
+                            FindingCategory.JAVA_ANTIPATTERN,
+                            FindingSeverity.MEDIUM,
+                            relativePath,
+                            startLine,
+                            endLine,
+                            "unchecked-optional-get",
+                            "Unchecked Optional.get() call '%s' in method '%s'"
+                                    .formatted(call, method.getNameAsString()),
+                            extractCodeSlice(lines, startLine),
+                            "Prefer orElseThrow(...), orElse(...), or map(...).orElse(...) instead of unchecked Optional.get()."));
+        }
+    }
+
+    private void checkStringConcatInLoop(
+            MethodDeclaration method,
+            Map<String, String> scopeTypes,
+            String relativePath,
+            List<String> lines,
+            List<RawFinding> findings) {
+        for (AssignExpr assign : method.findAll(AssignExpr.class)) {
+            if (assign.getOperator() != AssignExpr.Operator.PLUS
+                    || !isInsideLoopWithinMethod(assign, method)) {
+                continue;
+            }
+            boolean stringTarget =
+                    extractVariableName(assign.getTarget())
+                            .map(scopeTypes::get)
+                            .map(JavaParserCodeScanner::isStringType)
+                            .orElse(false);
+            boolean stringLiteralRhs = assign.getValue() instanceof StringLiteralExpr;
+            if (!stringTarget && !stringLiteralRhs) {
+                continue;
+            }
+            int startLine = startLine(assign);
+            int endLine = endLine(assign);
+            findings.add(
+                    new RawFinding(
+                            FindingCategory.JAVA_ANTIPATTERN,
+                            FindingSeverity.LOW,
+                            relativePath,
+                            startLine,
+                            endLine,
+                            "string-concat-in-loop",
+                            "String concatenation '%s' inside a loop in method '%s'"
+                                    .formatted(assign, method.getNameAsString()),
+                            extractCodeSlice(lines, startLine),
+                            "Accumulate strings with StringBuilder or String.join(...) to avoid quadratic allocations inside loops."));
+        }
+    }
+
     private static boolean isDomainOrModelPackage(String packageName) {
         if (packageName.isEmpty()) {
             return false;
@@ -449,19 +628,22 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
     }
 
     private static Optional<String> extractReceiverName(MethodCallExpr call) {
-        Optional<Expression> scopeOpt = call.getScope();
-        if (scopeOpt.isEmpty()) {
-            return Optional.empty();
-        }
-        Expression scope = scopeOpt.get();
-        if (scope instanceof NameExpr nameExpr) {
+        return call.getScope().flatMap(JavaParserCodeScanner::extractVariableName);
+    }
+
+    private static Optional<String> extractVariableName(Expression expr) {
+        if (expr instanceof NameExpr nameExpr) {
             return Optional.of(nameExpr.getNameAsString());
         }
-        if (scope instanceof FieldAccessExpr fieldAccess
+        if (expr instanceof FieldAccessExpr fieldAccess
                 && fieldAccess.getScope().isThisExpr()) {
             return Optional.of(fieldAccess.getNameAsString());
         }
         return Optional.empty();
+    }
+
+    private static boolean isStringType(String typeName) {
+        return "String".equals(typeName) || "java.lang.String".equals(typeName);
     }
 
     private static boolean isInsideLoopWithinMethod(Node node, MethodDeclaration boundary) {

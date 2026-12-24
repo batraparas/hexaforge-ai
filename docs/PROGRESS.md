@@ -6,8 +6,8 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** PR 7 (`ci/github-actions-hardening`) — all 7 planned PRs completed!
-- **Next Action:** Optional: cut `v0.1.0` GitHub release or add additional Spring AI provider adapters (Anthropic / Google GenAI / Bedrock).
+- **Last Completed Milestone:** PR 8 (`feat/java-antipattern-rules`) — 5 deterministic `JAVA_ANTIPATTERN` AST rules (`field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop`) + clean-code tests green
+- **Next Action:** Start PR 9 (`feat/spring-ai-chatclient-tools`).
 
 ## Milestone Ledger
 
@@ -20,7 +20,8 @@
 | 4 | `feat/ai-adapter-security` | Spring AI engine, `EgressGuard`, `SecretScrubber`, `@Tool`s, contract tests | DONE | [#4](https://github.com/batraparas/hexaforge-ai/pull/4) (`6bda287`) | Zero cloud SDKs in default build; 16/16 tests green |
 | 5 | `feat/sandbox-verify` | Golden-master record/replay + semantic JSON diff | DONE | [#5](https://github.com/batraparas/hexaforge-ai/pull/5) (`07e7890`) | Fails closed on drift; 14/14 tests green |
 | 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | DONE | [#6](https://github.com/batraparas/hexaforge-ai/pull/6) (`e7283cb`) | Executable fat JAR + 9/9 CLI/report tests green |
-| 7 | `ci/github-actions-hardening` | GitHub Actions CI + README polish | DONE | PR #7 | Tests, ArchUnit, zero-egress SDK check, JAR build, smoke test |
+| 7 | `ci/github-actions-hardening` | GitHub Actions CI + README polish | DONE | [#7](https://github.com/batraparas/hexaforge-ai/pull/7) (`5d895a0`) | Tests, ArchUnit, zero-egress SDK check, JAR build, smoke test |
+| 8 | `feat/java-antipattern-rules` | 5 deterministic `JAVA_ANTIPATTERN` AST rules | DONE | PR #8 | `field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop` |
 
 ## Local Environment Notes
 
