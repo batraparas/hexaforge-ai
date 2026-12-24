@@ -16,10 +16,19 @@ Developers inheriting slow, tangled Spring Boot APIs face the same trap: asking 
 
 **HexaForge AI** turns AI-assisted refactoring into a deterministic, auditable engineering pipeline:
 
-1. **Audit (`audit`)** — JavaParser AST + architectural rules detect framework leakage, long methods, sequential downstream calls, N+1 query patterns, and missing cache boundaries.
-2. **Suggest (`suggest`)** — Spring AI emits typed, minimal `ChangePlan` diffs grounded by bounded `@Tool` calls (`getArchViolations`, `getMethodMetrics`, `getAstSlice`). Humans review every hunk.
-3. **Verify (`verify`)** — Golden-master request/response capture, replay, and deep semantic JSON diffing **fail closed** on any unallowlisted behavioral drift.
-4. **Benchmark (`bench`)** — Warm-up + steady-state load runs compare `baseline → refactored-db → refactored-cache` and export Markdown + JSON reports with p50/p95/p99 latency, RPS, query counts, cache hit ratio, and parity status.
+1. **Audit (`audit`)** — JavaParser AST + architectural rules detect Hexagonal leakage, long methods, sequential downstream calls, N+1 query patterns, missing cache boundaries, and 5 Java anti-patterns (`field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop`).
+2. **Suggest (`suggest`)** — Spring AI (`SpringAiChatClientAdvisorAdapter` with bounded `@Tool` calls: `getArchViolations`, `getMethodMetrics`, `getAstSlice`) or direct HTTP wire adapter (`HttpLlmAdvisorAdapter`) emits typed, minimal `ChangePlan` diffs. Humans review every hunk.
+3. **Apply (`apply`)** — Dry-run unified diff validation via `SafePatchPathValidator` blocking traversal, symlinks, `.git`, null bytes, and absolute paths.
+4. **Verify (`verify`)** — Golden-master request/response capture, replay, and deep semantic JSON diffing **fail closed** on any unallowlisted behavioral drift.
+5. **Benchmark (`bench`)** — Warm-up + steady-state load runs compare `baseline → refactored-db → refactored-cache` and export Markdown + JSON reports with p50/p95/p99 latency, RPS, query counts, cache hit ratio, and parity status.
+
+### With vs. Without Spring AI
+
+| Capability | Requires Spring AI / LLM? | Details |
+| --- | :---: | --- |
+| `audit`, `apply`, `verify`, `bench` | **No** | 100% deterministic, offline Java 21 + JavaParser + `HttpClient` |
+| `EgressGuard`, `SecretScrubberAdapter`, `samples/legacy-order-api` | **No** | Pure security utilities & standalone benchmark target |
+| `suggest` | **Yes** | Local Ollama (`LOCAL_ONLY` default) or opt-in OpenAI-compatible remote (`--allow-egress`) |
 
 ## Security & Privacy First
 
@@ -47,7 +56,7 @@ hexaforge-ai/
 > Requires **Java 21+**. Maven is bundled via `./mvnw` (`mvnw.cmd` on Windows).
 
 ```bash
-# Build and run all 54 unit, ArchUnit, egress, redaction, sandbox, and CLI tests
+# Build and run all 60 unit, ArchUnit, egress, redaction, sandbox, and CLI tests
 ./mvnw test
 
 # Package the executable CLI JAR
@@ -56,6 +65,7 @@ hexaforge-ai/
 # Local-only zero-egress workflow (default)
 java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar audit   --target ./samples/legacy-order-api
 java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar suggest --target ./samples/legacy-order-api
+java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar apply   --target ./samples/legacy-order-api --diff-file ./change.patch
 java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar verify  --baseline http://localhost:8080/api/v1/baseline --candidate http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001
 java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar bench   --target legacy-order-api --baseline http://localhost:8080/api/v1/baseline --refactored-db http://localhost:8080/api/v1/refactored-db --refactored-cache http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001 --out ./benchmark-report.md
 
