@@ -3,6 +3,8 @@
 **Audit, refactor, verify, and benchmark legacy Spring Boot APIs with Hexagonal Architecture discipline — local-first, zero-egress by default, and provider-portable.**
 
 [![CI](https://github.com/batraparas/hexaforge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/batraparas/hexaforge-ai/actions/workflows/ci.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.batraparas/hexaforge-cli?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.batraparas/hexaforge-cli)
+[![Release](https://img.shields.io/github/v/release/batraparas/hexaforge-ai)](https://github.com/batraparas/hexaforge-ai/releases/latest)
 [![Java 21+](https://img.shields.io/badge/Java-21%2B-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![Spring Boot 4.2.1](https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Spring AI 2.1.1](https://img.shields.io/badge/Spring%20AI-2.1.1-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-ai)
@@ -60,6 +62,17 @@ Captured live against `samples/legacy-order-api` at full latency scale — see t
 | `baseline` | 785.84 | 831.08 | 1.28 | 7 | 0.0% | — | — |
 | `refactored-db` | 99.97 | 102.37 | 10.07 | 2 | 0.0% | **87.3% faster** | `PASS` |
 | `refactored-cache` | 6.35 | 7.03 | 153.98 | 0 | 100.0% | **99.2% faster** | `PASS` |
+
+## Install (`v0.2.0`)
+
+| Channel | Command / Coordinate |
+| --- | --- |
+| **Homebrew (macOS/Linux)** | `brew tap batraparas/tap && brew install hexaforge` |
+| **Scoop (Windows)** | `scoop bucket add hexaforge https://github.com/batraparas/scoop-bucket && scoop install hexaforge` |
+| **Docker (GHCR)** | `docker run --rm -v "$(pwd):/workspace" ghcr.io/batraparas/hexaforge-ai:0.2.0 audit --target /workspace` |
+| **GitHub Release JAR** | Download `hexaforge-cli.jar` + `SHA256SUMS.txt` from [v0.2.0 Release](https://github.com/batraparas/hexaforge-ai/releases/tag/v0.2.0) |
+| **Maven Central** | `io.github.batraparas:hexaforge-core:0.2.0` (`hexaforge-adapters-analysis`, `hexaforge-adapters-ai`, `hexaforge-adapters-sandbox`, `hexaforge-cli`) |
+| **GitHub Packages** | `https://maven.pkg.github.com/batraparas/hexaforge-ai` (`0.2.0`) |
 
 ## Quickstart
 
