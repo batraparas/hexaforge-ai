@@ -113,7 +113,7 @@ public class HttpLlmAdvisorAdapter implements LlmAdvisorPort {
     }
 
     private ChangePlan callOpenAiCompatible(LlmConfig config, String userPrompt) {
-        URI endpoint = resolveEndpoint(config.baseUrl(), "/v1/chat/completions");
+        URI endpoint = resolveOpenAiChatCompletionsEndpoint(config.baseUrl());
         Map<String, Object> payload = Map.of(
             "model", config.model(),
             "messages", List.of(
@@ -170,6 +170,20 @@ public class HttpLlmAdvisorAdapter implements LlmAdvisorPort {
             );
         }
         return response.body();
+    }
+
+    static URI resolveOpenAiChatCompletionsEndpoint(URI baseUrl) {
+        String base = baseUrl.toString();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        if (base.endsWith("/v1")
+            || base.endsWith("/v1beta/openai")
+            || base.endsWith("/openai")
+            || base.endsWith("/openai/v1")) {
+            return URI.create(base + "/chat/completions");
+        }
+        return URI.create(base + "/v1/chat/completions");
     }
 
     private static URI resolveEndpoint(URI baseUrl, String pathSuffix) {

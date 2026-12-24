@@ -701,7 +701,14 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
                 || nameLower.startsWith("unfavorite");
     }
 
+    private static final Set<String> COLLECTION_ACCESSOR_METHODS =
+            Set.of("values", "keyset", "entryset", "iterator", "size", "isempty", "contains", "containskey", "stream");
+
     private static boolean isLikelyLoopIoCall(MethodCallExpr call) {
+        String methodLower = call.getNameAsString().toLowerCase(Locale.ROOT);
+        if (COLLECTION_ACCESSOR_METHODS.contains(methodLower)) {
+            return false;
+        }
         String receiverLower =
                 extractReceiverName(call)
                         .map(name -> name.toLowerCase(Locale.ROOT))
@@ -710,7 +717,6 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
                 && LOOP_SCOPE_MARKERS.stream().anyMatch(receiverLower::contains)) {
             return true;
         }
-        String methodLower = call.getNameAsString().toLowerCase(Locale.ROOT);
         return LOOP_METHOD_PREFIXES.stream().anyMatch(methodLower::startsWith);
     }
 
