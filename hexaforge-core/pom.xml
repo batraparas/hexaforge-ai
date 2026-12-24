@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>com.hexaforge</groupId>
+    <groupId>io.github.batraparas</groupId>
     <artifactId>hexaforge-ai</artifactId>
     <version>0.1.0-SNAPSHOT</version>
   </parent>
