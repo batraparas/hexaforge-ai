@@ -6,8 +6,8 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** PR 8 (`feat/java-antipattern-rules`) — 5 deterministic `JAVA_ANTIPATTERN` AST rules (`field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop`) + clean-code tests green
-- **Next Action:** Start PR 9 (`feat/spring-ai-chatclient-tools`).
+- **Last Completed Milestone:** PR 9 (`feat/spring-ai-chatclient-tools`) — `SpringAiChatClientAdvisorAdapter` with Spring AI `ChatClient` + bounded `AnalysisTools` (`@Tool`) registration, shared `AdvisorPromptSupport`, and stubbed `ChatModel` tests (60/60 tests green)
+- **Next Action:** Optional: expose `--engine spring-ai` toggle in CLI or add native Anthropic / Google GenAI / Bedrock beans.
 
 ## Milestone Ledger
 
@@ -21,7 +21,8 @@
 | 5 | `feat/sandbox-verify` | Golden-master record/replay + semantic JSON diff | DONE | [#5](https://github.com/batraparas/hexaforge-ai/pull/5) (`07e7890`) | Fails closed on drift; 14/14 tests green |
 | 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | DONE | [#6](https://github.com/batraparas/hexaforge-ai/pull/6) (`e7283cb`) | Executable fat JAR + 9/9 CLI/report tests green |
 | 7 | `ci/github-actions-hardening` | GitHub Actions CI + README polish | DONE | [#7](https://github.com/batraparas/hexaforge-ai/pull/7) (`5d895a0`) | Tests, ArchUnit, zero-egress SDK check, JAR build, smoke test |
-| 8 | `feat/java-antipattern-rules` | 5 deterministic `JAVA_ANTIPATTERN` AST rules | DONE | PR #8 | `field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop` |
+| 8 | `feat/java-antipattern-rules` | 5 deterministic `JAVA_ANTIPATTERN` AST rules | DONE | [#8](https://github.com/batraparas/hexaforge-ai/pull/8) (`5f63ca5`) | `field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop` |
+| 9 | `feat/spring-ai-chatclient-tools` | Spring AI `ChatClient` + `@Tool` loop adapter | DONE | PR #9 | `SpringAiChatClientAdvisorAdapter`, `AdvisorPromptSupport`, 4/4 stubbed `ChatModel` tests green |
 
 ## Local Environment Notes
 
