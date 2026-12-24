@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0",
+  "description": "Audit, refactor, verify, and benchmark legacy Spring Boot APIs with Hexagonal Architecture",
+  "homepage": "https://github.com/batraparas/hexaforge-ai",
+  "license": "Apache-2.0",
+  "url": "https://github.com/batraparas/hexaforge-ai/releases/download/v0.1.0/hexaforge-cli.jar",
+  "depends": "temurin21-jdk",
+  "bin": "hexaforge.cmd",
+  "pre_install": "Set-Content -Path \"$dir\\hexaforge.cmd\" -Value \"@echo off`r`njava -jar `\"%~dp0hexaforge-cli.jar`\" %*\""
+}
