@@ -176,21 +176,19 @@ public class HexaForgeCli implements Callable<Integer> {
         @Option(
             names = "--provider",
             defaultValue = "ollama",
-            description = "LLM provider: ollama | openai-compatible."
+            description = "LLM provider or preset: ollama | gemini | openai | groq | openai-compatible."
         )
         private String provider;
 
         @Option(
             names = "--base-url",
-            defaultValue = "http://localhost:11434",
-            description = "LLM provider base URL (default: http://localhost:11434)."
+            description = "LLM provider base URL (defaults automatically per --provider preset)."
         )
         private String baseUrl;
 
         @Option(
             names = "--model",
-            defaultValue = "qwen2.5-coder:7b",
-            description = "Model identifier (default: qwen2.5-coder:7b)."
+            description = "Model identifier (defaults automatically per --provider preset)."
         )
         private String model;
 
@@ -226,20 +224,22 @@ public class HexaForgeCli implements Callable<Integer> {
                     return 1;
                 }
 
-                ProviderType providerType = parseProviderType(provider);
-                boolean envAllowEgress = "true".equalsIgnoreCase(System.getenv("HEXAFORGE_ALLOW_EGRESS"));
+                ProviderPreset preset = resolveProviderPreset(provider);
+                String effectiveBaseUrl = isBlank(baseUrl) ? preset.defaultBaseUrl() : baseUrl;
+                String effectiveModel = isBlank(model) ? preset.defaultModel() : model;
+                boolean envAllowEgress = "true".equalsIgnoreCase(readEnvOrDotEnv("HEXAFORGE_ALLOW_EGRESS"));
                 PrivacyMode privacyMode = (allowEgress || envAllowEgress)
                     ? PrivacyMode.ALLOW_REMOTE
                     : PrivacyMode.LOCAL_ONLY;
-                URI baseUri = parseUri(baseUrl, "--base-url");
-                String apiKey = System.getenv("HEXAFORGE_LLM_API_KEY");
+                URI baseUri = parseUri(effectiveBaseUrl, "--base-url");
+                String apiKey = readEnvOrDotEnv("HEXAFORGE_LLM_API_KEY");
                 List<String> hostAllowlist = parseCsv(allowedHosts);
 
                 LlmConfig config = new LlmConfig(
-                    providerType,
+                    preset.providerType(),
                     privacyMode,
                     baseUri,
-                    model,
+                    effectiveModel,
                     apiKey,
                     hostAllowlist,
                     true,
@@ -524,18 +524,97 @@ public class HexaForgeCli implements Callable<Integer> {
         }
     }
 
-    private static ProviderType parseProviderType(String raw) {
+    private record ProviderPreset(ProviderType providerType, String defaultBaseUrl, String defaultModel) {}
+
+    private static ProviderPreset resolveProviderPreset(String raw) {
         if (raw == null || raw.isBlank()) {
-            return ProviderType.OLLAMA;
+            return new ProviderPreset(ProviderType.OLLAMA, "http://localhost:11434", "qwen2.5-coder:7b");
         }
         return switch (raw.trim().toLowerCase(Locale.ROOT)) {
-            case "ollama" -> ProviderType.OLLAMA;
-            case "openai-compatible", "openai_compatible", "openai" -> ProviderType.OPENAI_COMPATIBLE;
-            case "anthropic" -> ProviderType.ANTHROPIC;
-            case "google-genai", "google_genai" -> ProviderType.GOOGLE_GENAI;
-            case "bedrock" -> ProviderType.BEDROCK;
+            case "ollama" -> new ProviderPreset(
+                ProviderType.OLLAMA,
+                "http://localhost:11434",
+                "qwen2.5-coder:7b"
+            );
+            case "gemini" -> new ProviderPreset(
+                ProviderType.OPENAI_COMPATIBLE,
+                "https://generativelanguage.googleapis.com/v1beta/openai",
+                "gemini-3.5-flash-lite"
+            );
+            case "openai" -> new ProviderPreset(
+                ProviderType.OPENAI_COMPATIBLE,
+                "https://api.openai.com",
+                "gpt-4o-mini"
+            );
+            case "groq" -> new ProviderPreset(
+                ProviderType.OPENAI_COMPATIBLE,
+                "https://api.groq.com/openai",
+                "llama-3.3-70b-versatile"
+            );
+            case "openai-compatible", "openai_compatible" -> new ProviderPreset(
+                ProviderType.OPENAI_COMPATIBLE,
+                "http://localhost:11434",
+                "qwen2.5-coder:7b"
+            );
+            case "anthropic" -> new ProviderPreset(
+                ProviderType.ANTHROPIC,
+                "https://api.anthropic.com",
+                "claude-sonnet-4-20250514"
+            );
+            case "google-genai", "google_genai" -> new ProviderPreset(
+                ProviderType.GOOGLE_GENAI,
+                "https://generativelanguage.googleapis.com",
+                "gemini-3.5-flash-lite"
+            );
+            case "bedrock" -> new ProviderPreset(
+                ProviderType.BEDROCK,
+                "https://bedrock-runtime.us-east-1.amazonaws.com",
+                "anthropic.claude-3-5-sonnet-20241022-v2:0"
+            );
             default -> throw new IllegalArgumentException("Unsupported provider: " + raw);
         };
+    }
+
+    private static String readEnvOrDotEnv(String key) {
+        String envValue = System.getenv(key);
+        if (envValue != null && !envValue.isBlank()) {
+            return envValue.trim();
+        }
+        for (String fileName : List.of(".env.local", ".env")) {
+            Path candidate = Path.of(fileName);
+            if (!Files.isRegularFile(candidate)) {
+                continue;
+            }
+            try {
+                for (String line : Files.readAllLines(candidate)) {
+                    String trimmed = line.trim();
+                    if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                        continue;
+                    }
+                    int eq = trimmed.indexOf('=');
+                    if (eq <= 0) {
+                        continue;
+                    }
+                    String name = trimmed.substring(0, eq).trim();
+                    if (!name.equals(key)) {
+                        continue;
+                    }
+                    String value = trimmed.substring(eq + 1).trim();
+                    if ((value.startsWith("\"") && value.endsWith("\""))
+                        || (value.startsWith("'") && value.endsWith("'"))) {
+                        value = value.substring(1, value.length() - 1);
+                    }
+                    return value.isBlank() ? null : value;
+                }
+            } catch (Exception ignored) {
+                // Ignore unreadable local dotenv files and fall back to unset.
+            }
+        }
+        return null;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private static URI parseUri(String raw, String flagName) {

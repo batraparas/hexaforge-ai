@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+JAR="${SCRIPT_DIR}/hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar"
+if [[ ! -f "${JAR}" ]]; then
+  echo "HexaForge CLI JAR not found. Building it first..."
+  "${SCRIPT_DIR}/mvnw" -q package -pl hexaforge-cli -am -DskipTests
+fi
+exec java -jar "${JAR}" "$@"

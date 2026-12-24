@@ -56,28 +56,32 @@ hexaforge-ai/
 > Requires **Java 21+**. Maven is bundled via `./mvnw` (`mvnw.cmd` on Windows).
 
 ```bash
-# Build and run all 60 unit, ArchUnit, egress, redaction, sandbox, and CLI tests
+# Build and run all unit, ArchUnit, egress, redaction, sandbox, and CLI tests
 ./mvnw test
 
-# Package the executable CLI JAR
-./mvnw package -pl hexaforge-cli -am -DskipTests
+# Local-only zero-egress workflow (default — launcher auto-builds JAR on first run)
+./hexaforge audit   --target ./samples/legacy-order-api
+./hexaforge suggest --target ./samples/legacy-order-api
+./hexaforge apply   --target ./samples/legacy-order-api --diff-file ./change.patch
+./hexaforge verify  --baseline http://localhost:8080/api/v1/baseline --candidate http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001
+./hexaforge bench   --target legacy-order-api --baseline http://localhost:8080/api/v1/baseline --refactored-db http://localhost:8080/api/v1/refactored-db --refactored-cache http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001 --out ./benchmark-report.md
 
-# Local-only zero-egress workflow (default)
-java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar audit   --target ./samples/legacy-order-api
-java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar suggest --target ./samples/legacy-order-api
-java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar apply   --target ./samples/legacy-order-api --diff-file ./change.patch
-java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar verify  --baseline http://localhost:8080/api/v1/baseline --candidate http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001
-java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar bench   --target legacy-order-api --baseline http://localhost:8080/api/v1/baseline --refactored-db http://localhost:8080/api/v1/refactored-db --refactored-cache http://localhost:8080/api/v1/refactored-cache --paths /orders/ORD-1001 --out ./benchmark-report.md
-
-# Opt-in remote OpenAI-compatible provider
-HEXAFORGE_LLM_API_KEY=sk-... \
-java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar suggest \
-  --target ./samples/legacy-order-api \
-  --provider openai-compatible \
-  --base-url https://api.openai.com \
-  --model gpt-4o-mini \
-  --allow-egress
+# Built-in cloud presets (reads HEXAFORGE_LLM_API_KEY from env or .env.local — never logged)
+.\hexaforge.cmd suggest --target ./samples/legacy-order-api --provider gemini --allow-egress
+.\hexaforge.cmd suggest --target ./samples/legacy-order-api --provider openai --allow-egress
+.\hexaforge.cmd suggest --target ./samples/legacy-order-api --provider groq   --allow-egress
 ```
+
+## Real-World Open-Source Validation
+
+`hexaforge-ai` has been tested directly against real public Spring Boot repositories:
+
+| Repository | Result | Notable Outcome |
+| --- | --- | --- |
+| [HackermanMe/spring-flashapi](https://github.com/HackermanMe/spring-flashapi) | `audit` + live `suggest` (`gemini-3.5-flash-lite`) | Found redundant URI parsing, JSON serialization & HMAC signing inside `WebhookDispatcher.deliver`'s retry loop → submitted [PR #60](https://github.com/HackermanMe/spring-flashapi/pull/60) (verified with `WebhookIntegrationTest`: **PASS**; `HIGH` findings in `webhook/`: `1 → 0`) |
+| [gothinkster/spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app) | `audit` (93 files → 31 findings) | Flagged N+1 loop in `MyBatisArticleRepository.createNew`, `e.printStackTrace()` in `ErrorResourceSerializer`, and 6 `@Autowired` field-injection sites |
+| [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic) | `audit` (30 files → 16 findings) | Eliminated 11 HTML form/view cache false positives in PR #11; preserved real JSON endpoint & controller-repo findings |
+| [kochetkov-ma/allure-server](https://github.com/kochetkov-ma/allure-server) | `audit` (89 files → 21 findings) | Zero crashes; surfaced loop in `ReportsWebController.bulkDelete` and `SystemSettingsService` field injection |
 
 ## Development Status
 

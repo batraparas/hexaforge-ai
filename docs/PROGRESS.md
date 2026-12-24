@@ -6,8 +6,8 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** PR 11 (`fix/real-world-audit-signal`) — validated `hexaforge audit` on real OSS Spring Boot repos (`spring-petclinic` & `spring-boot-realworld`), fixed 4 signal-to-noise/formatting bugs (61/61 tests green)
-- **Next Action:** Optional: run end-to-end `verify` + `bench` on a real OSS app or cut `v0.1.0` release.
+- **Last Completed Milestone:** PR 13 (`feat/dx-presets-and-launcher`) — added `hexaforge.cmd`/`hexaforge` launchers, `--provider gemini|openai|groq|ollama` presets, `.env.local` auto-load, and logged real OSS PR [HackermanMe/spring-flashapi#60](https://github.com/HackermanMe/spring-flashapi/pull/60)
+- **Next Action:** Monitor feedback on [HackermanMe/spring-flashapi#60](https://github.com/HackermanMe/spring-flashapi/pull/60); consider cutting `v0.1.0` release.
 
 ## Milestone Ledger
 
@@ -24,7 +24,9 @@
 | 8 | `feat/java-antipattern-rules` | 5 deterministic `JAVA_ANTIPATTERN` AST rules | DONE | [#8](https://github.com/batraparas/hexaforge-ai/pull/8) (`5f63ca5`) | `field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop` |
 | 9 | `feat/spring-ai-chatclient-tools` | Spring AI `ChatClient` + `@Tool` loop adapter | DONE | [#9](https://github.com/batraparas/hexaforge-ai/pull/9) (`7d89084`) | `SpringAiChatClientAdvisorAdapter`, `AdvisorPromptSupport`, 4/4 stubbed `ChatModel` tests green |
 | 10 | `docs/update-readme` | README update (JAVA_ANTIPATTERN rules, `apply`, Spring AI table) | DONE | [#10](https://github.com/batraparas/hexaforge-ai/pull/10) (`e4cb658`) | Updated docs & test counts |
-| 11 | `fix/real-world-audit-signal` | Real OSS audit validation & signal-to-noise fixes | DONE | PR #11 | PetClinic `27→16`, RealWorld `40→31` findings; 61/61 tests green |
+| 11 | `fix/real-world-audit-signal` | Real OSS audit validation & signal-to-noise fixes | DONE | [#11](https://github.com/batraparas/hexaforge-ai/pull/11) (`601cde3`) | PetClinic `27→16`, RealWorld `40→31` findings; 61/61 tests green |
+| 12 | `fix/skip-mvn-and-openai-url` | Skip `.mvn/`, ignore collection accessors, fix Gemini URL | DONE | [#12](https://github.com/batraparas/hexaforge-ai/pull/12) (`6c6995a`) | Live Google AI Studio `suggest` verified end-to-end |
+| 13 | `feat/dx-presets-and-launcher` | `hexaforge` launcher scripts, provider presets, `.env.local` | DONE | PR #13 | Real OSS PR: [spring-flashapi#60](https://github.com/HackermanMe/spring-flashapi/pull/60) |
 
 ## Local Environment Notes
 
