@@ -6,12 +6,16 @@ on:
   pull_request:
     branches: [ main ]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  build-and-verify:
-    name: Test, ArchUnit, Security & CLI Package
+  build-test-verify:
+    name: Build, Test, ArchUnit, E2E & Docker
     runs-on: ubuntu-latest
 
     steps:
@@ -19,17 +23,17 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Temurin Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
 
-      - name: Ensure mvnw is executable
-        run: chmod +x mvnw
+      - name: Ensure mvnw and hexaforge are executable
+        run: chmod +x mvnw hexaforge
 
-      - name: Run full test suite (Unit, ArchUnit, EgressGuard, SecretScrubber, Sandbox, CLI)
-        run: ./mvnw -B test
+      - name: Run full verify suite (Unit, ArchUnit, EgressGuard, SecretScrubber, Sandbox, CLI)
+        run: ./mvnw -B verify
 
       - name: Verify zero cloud LLM SDKs in default AI adapter build
         run: |
@@ -43,15 +47,56 @@ jobs:
           done
           echo "Verified: default compile scope is zero-egress (Ollama only)."
 
-      - name: Package executable CLI JAR
-        run: ./mvnw -B package -pl hexaforge-cli -am -DskipTests
+      - name: Smoke test CLI audit, verify, and bench E2E against sample API
+        run: |
+          ./hexaforge audit --target ./samples/legacy-order-api
+          java -jar samples/legacy-order-api/target/legacy-order-api-0.1.0-SNAPSHOT.jar \
+            --server.port=18080 --hexaforge.sample.latency-scale=0.05 > /tmp/sample-api.log 2>&1 &
+          API_PID=$!
+          trap 'kill $API_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:18080/api/v1/refactored-cache/orders/ORD-1001 > /dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          ./hexaforge verify \
+            --baseline http://localhost:18080/api/v1/baseline \
+            --candidate http://localhost:18080/api/v1/refactored-cache \
+            --paths /orders/ORD-1001,/orders/ORD-1002
+          ./hexaforge bench \
+            --target legacy-order-api \
+            --baseline http://localhost:18080/api/v1/baseline \
+            --refactored-db http://localhost:18080/api/v1/refactored-db \
+            --refactored-cache http://localhost:18080/api/v1/refactored-cache \
+            --paths /orders/ORD-1001 \
+            --warmup 1 --requests 5 --concurrency 2 \
+            --out benchmark-report.md
+          test -s benchmark-report.md
 
-      - name: Smoke test CLI audit against sample legacy-order-api
-        run: java -jar hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar audit --target ./samples/legacy-order-api
+      - name: Verify Docker image builds cleanly
+        run: docker build -f docker/sandbox.Dockerfile -t hexaforge-ai:ci .
 
-      - name: Upload CLI artifact
+      - name: Upload CLI JAR and benchmark report
         uses: actions/upload-artifact@v4
         with:
-          name: hexaforge-cli-jar
-          path: hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar
+          name: hexaforge-ci-artifacts
+          path: |
+            hexaforge-cli/target/hexaforge-cli-0.1.0-SNAPSHOT.jar
+            benchmark-report.md
           retention-days: 14
+
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
