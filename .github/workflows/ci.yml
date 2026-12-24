@@ -33,9 +33,10 @@ jobs:
 
       - name: Verify zero cloud LLM SDKs in default AI adapter build
         run: |
-          DEPS=$(./mvnw -B -q -pl hexaforge-adapters-ai -am dependency:list -DincludeScope=compile -DoutputFile=/dev/stdout)
+          rm -f "$RUNNER_TEMP/hexaforge-deps.txt"
+          ./mvnw -B -q -pl hexaforge-adapters-ai -am test-compile dependency:list -DincludeScope=compile -DoutputFile="$RUNNER_TEMP/hexaforge-deps.txt" -DappendOutput=true
           for forbidden in spring-ai-starter-model-openai spring-ai-starter-model-anthropic spring-ai-starter-model-google-genai spring-ai-starter-model-bedrock; do
-            if echo "$DEPS" | grep -q "$forbidden"; then
+            if grep -q "$forbidden" "$RUNNER_TEMP/hexaforge-deps.txt"; then
               echo "::error::Forbidden cloud LLM SDK leaked into default compile scope: $forbidden"
               exit 1
             fi
