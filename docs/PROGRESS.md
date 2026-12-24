@@ -6,8 +6,8 @@
 ## Current State
 
 - **Active Branch:** `main`
-- **Last Completed Milestone:** PR 9 (`feat/spring-ai-chatclient-tools`) — `SpringAiChatClientAdvisorAdapter` with Spring AI `ChatClient` + bounded `AnalysisTools` (`@Tool`) registration, shared `AdvisorPromptSupport`, and stubbed `ChatModel` tests (60/60 tests green)
-- **Next Action:** Optional: expose `--engine spring-ai` toggle in CLI or add native Anthropic / Google GenAI / Bedrock beans.
+- **Last Completed Milestone:** PR 11 (`fix/real-world-audit-signal`) — validated `hexaforge audit` on real OSS Spring Boot repos (`spring-petclinic` & `spring-boot-realworld`), fixed 4 signal-to-noise/formatting bugs (61/61 tests green)
+- **Next Action:** Optional: run end-to-end `verify` + `bench` on a real OSS app or cut `v0.1.0` release.
 
 ## Milestone Ledger
 
@@ -22,7 +22,9 @@
 | 6 | `feat/bench-cli-reports` | Benchmark engine, Markdown/JSON reports, Picocli CLI, Docker files | DONE | [#6](https://github.com/batraparas/hexaforge-ai/pull/6) (`e7283cb`) | Executable fat JAR + 9/9 CLI/report tests green |
 | 7 | `ci/github-actions-hardening` | GitHub Actions CI + README polish | DONE | [#7](https://github.com/batraparas/hexaforge-ai/pull/7) (`5d895a0`) | Tests, ArchUnit, zero-egress SDK check, JAR build, smoke test |
 | 8 | `feat/java-antipattern-rules` | 5 deterministic `JAVA_ANTIPATTERN` AST rules | DONE | [#8](https://github.com/batraparas/hexaforge-ai/pull/8) (`5f63ca5`) | `field-injection`, `empty-catch-block`, `print-stack-trace`, `unchecked-optional-get`, `string-concat-in-loop` |
-| 9 | `feat/spring-ai-chatclient-tools` | Spring AI `ChatClient` + `@Tool` loop adapter | DONE | PR #9 | `SpringAiChatClientAdvisorAdapter`, `AdvisorPromptSupport`, 4/4 stubbed `ChatModel` tests green |
+| 9 | `feat/spring-ai-chatclient-tools` | Spring AI `ChatClient` + `@Tool` loop adapter | DONE | [#9](https://github.com/batraparas/hexaforge-ai/pull/9) (`7d89084`) | `SpringAiChatClientAdvisorAdapter`, `AdvisorPromptSupport`, 4/4 stubbed `ChatModel` tests green |
+| 10 | `docs/update-readme` | README update (JAVA_ANTIPATTERN rules, `apply`, Spring AI table) | DONE | [#10](https://github.com/batraparas/hexaforge-ai/pull/10) (`e4cb658`) | Updated docs & test counts |
+| 11 | `fix/real-world-audit-signal` | Real OSS audit validation & signal-to-noise fixes | DONE | PR #11 | PetClinic `27→16`, RealWorld `40→31` findings; 61/61 tests green |
 
 ## Local Environment Notes
 

@@ -149,12 +149,13 @@ public class HexaForgeCli implements Callable<Integer> {
             System.out.println("-".repeat(120));
             for (AuditFinding finding : report.findings()) {
                 String location = finding.filePath() + ":" + finding.startLine();
+                String message = finding.message().replaceAll("\\s+", " ").trim();
                 System.out.printf("%-7s | %-6s | %-22s | %-45s | %s%n",
                     finding.id(),
                     finding.severity(),
                     finding.category(),
-                    truncate(location, 45),
-                    finding.message());
+                    truncateMiddle(location, 45),
+                    message);
             }
         }
     }
@@ -563,10 +564,10 @@ public class HexaForgeCli implements Callable<Integer> {
         return JSON_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(value);
     }
 
-    private static String truncate(String text, int maxLength) {
+    private static String truncateMiddle(String text, int maxLength) {
         if (text.length() <= maxLength) {
             return text;
         }
-        return text.substring(0, maxLength - 3) + "...";
+        return "..." + text.substring(text.length() - (maxLength - 3));
     }
 }
