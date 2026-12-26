@@ -47,6 +47,24 @@ jobs:
           done
           echo "Verified: default compile scope is zero-egress (Ollama only)."
 
+      - name: Verify Maven Central project and SCM URLs on all published modules
+        run: |
+          EXPECTED="https://github.com/batraparas/hexaforge-ai"
+          for mod in hexaforge-core hexaforge-adapters-analysis hexaforge-adapters-ai hexaforge-adapters-sandbox hexaforge-cli; do
+            OUT="$RUNNER_TEMP/eff-${mod}.xml"
+            ./mvnw -B -q help:effective-pom -pl "$mod" -Doutput="$OUT"
+            if grep -q "${EXPECTED}/${mod}" "$OUT"; then
+              echo "::error::Module ${mod} has appended /${mod} in its effective POM URL or SCM URL."
+              exit 1
+            fi
+            MATCHES=$(grep -c "<url>${EXPECTED}</url>" "$OUT" || true)
+            if [ "$MATCHES" -lt 2 ]; then
+              echo "::error::Module ${mod} is missing expected project/SCM <url>${EXPECTED}</url> (found ${MATCHES})."
+              exit 1
+            fi
+            echo "OK: ${mod} (${MATCHES} exact URL entries)"
+          done
+
       - name: Smoke test CLI audit, verify, and bench E2E against sample API
         run: |
           ./hexaforge audit --target ./samples/legacy-order-api
