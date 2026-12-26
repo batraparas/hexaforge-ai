@@ -139,7 +139,7 @@ Then run a single line:
 
 | Repository | Result | Notable Outcome |
 | --- | --- | --- |
-| [HackermanMe/spring-flashapi](https://github.com/HackermanMe/spring-flashapi) | `audit` + live `suggest` (`gemini-3.5-flash-lite`) | Found redundant URI parsing, JSON serialization & HMAC signing inside `WebhookDispatcher.deliver`'s retry loop → submitted [PR #60](https://github.com/HackermanMe/spring-flashapi/pull/60) (verified with `WebhookIntegrationTest`: **PASS**; `HIGH` findings in `webhook/`: `1 → 0`) |
+| [HackermanMe/spring-flashapi](https://github.com/HackermanMe/spring-flashapi) | `audit` + live `suggest` (`gemini-3.5-flash-lite`) | Found redundant URI parsing, JSON serialization & HMAC signing inside `WebhookDispatcher.deliver`'s retry loop → **merged** [PR #60](https://github.com/HackermanMe/spring-flashapi/pull/60) (passed CI on Spring Boot 3.4.1, 3.5.16 & 4.2.0; `HIGH` findings in `webhook/`: `1 → 0`) |
 | [gothinkster/spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app) | `audit` (93 files → 31 findings) | Flagged N+1 loop in `MyBatisArticleRepository.createNew`, `e.printStackTrace()` in `ErrorResourceSerializer`, and 6 `@Autowired` field-injection sites |
 | [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic) | `audit` (30 files → 16 findings) | Eliminated 11 HTML form/view cache false positives in PR #11; preserved real JSON endpoint & controller-repo findings |
 | [kochetkov-ma/allure-server](https://github.com/kochetkov-ma/allure-server) | `audit` (89 files → 21 findings) | Zero crashes; surfaced loop in `ReportsWebController.bulkDelete` and `SystemSettingsService` field injection |
