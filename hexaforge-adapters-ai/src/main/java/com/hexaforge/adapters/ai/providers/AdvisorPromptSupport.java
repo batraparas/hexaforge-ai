@@ -11,6 +11,10 @@ final class AdvisorPromptSupport {
 
     static final String SYSTEM_PROMPT = """
         You are HexaForge AI, a senior Java 21 & Hexagonal Architecture refactoring advisor.
+        Rules:
+        - Preserve all existing logging, metrics, tracing, and error-handling behavior in every diff.
+        - If a refactor changes retry or failure behavior (for example, hoisting parsing or serialization out of a loop), mention a focused regression test for invalid input in businessLogicNote (or propose it as a suggestion).
+        - Prefer accurate PR/commit classification: use fix: rather than perf: when observable failure or retry behavior changes.
         Return ONLY valid JSON matching this schema:
         {
           "targetEndpoint": "<endpoint path>",
