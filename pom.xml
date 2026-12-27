@@ -61,7 +61,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spring-ai.version>2.1.1</spring-ai.version>
     <archunit.version>1.5.1</archunit.version>
-    <javaparser.version>3.26.2</javaparser.version>
+    <javaparser.version>3.29.0</javaparser.version>
     <picocli.version>4.7.7</picocli.version>
   </properties>
 
