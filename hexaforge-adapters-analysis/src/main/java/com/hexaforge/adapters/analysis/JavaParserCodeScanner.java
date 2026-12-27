@@ -87,7 +87,7 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
 
     static {
         StaticJavaParser.getParserConfiguration()
-                .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21);
+                .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25);
     }
 
     private final int maxMethodLines;
@@ -138,7 +138,7 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
         try {
             synchronized (StaticJavaParser.class) {
                 StaticJavaParser.getParserConfiguration()
-                        .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_21);
+                        .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25);
                 return Optional.of(StaticJavaParser.parse(file));
             }
         } catch (Exception ex) {

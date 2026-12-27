@@ -345,6 +345,34 @@ class JavaParserCodeScannerTest {
                 .allMatch(f -> f.message().contains("tagMapper."));
     }
 
+    @Test
+    void parsesJava22PlusUnnamedVariablesWithoutSkippingFile(@TempDir Path tempDir) throws IOException {
+        Path sourceDir = tempDir.resolve("src/main/java/com/example/modern");
+        Files.createDirectories(sourceDir);
+        Files.writeString(
+                sourceDir.resolve("ModernJavaHandler.java"),
+                """
+                package com.example.modern;
+
+                public class ModernJavaHandler {
+                    public void handle(String input) {
+                        try {
+                            var _ = input.trim();
+                        } catch (IllegalArgumentException _) {
+                            // empty catch should still be detected
+                        }
+                    }
+                }
+                """,
+                StandardCharsets.UTF_8);
+
+        AuditReport report = scanner.scan(tempDir);
+
+        assertThat(report.filesScanned()).isEqualTo(1);
+        assertThat(report.findings())
+                .anyMatch(f -> f.rule().equals("empty-catch-block"));
+    }
+
     private static Path resolveLegacyOrderApiDir() {
         List<Path> candidates =
                 List.of(
