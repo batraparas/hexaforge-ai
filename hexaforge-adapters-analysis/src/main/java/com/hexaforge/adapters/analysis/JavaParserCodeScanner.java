@@ -312,7 +312,7 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
             List<String> lines,
             List<RawFinding> findings) {
         for (MethodCallExpr call : method.findAll(MethodCallExpr.class)) {
-            if (!isInsideLoopWithinMethod(call, method)) {
+            if (!isInsideLoopBodyWithinMethod(call, method)) {
                 continue;
             }
             if (isLikelyLoopIoCall(call)) {
@@ -653,6 +653,32 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
         return "String".equals(typeName) || "java.lang.String".equals(typeName);
     }
 
+    private static boolean isInsideLoopBodyWithinMethod(Node node, MethodDeclaration boundary) {
+        Node child = node;
+        Optional<Node> current = node.getParentNode();
+        while (current.isPresent()) {
+            Node parent = current.get();
+            if (parent == boundary) {
+                return false;
+            }
+            if (parent instanceof ForEachStmt forEach) {
+                // Calls inside the iterable expression (e.g. for (Row r : repo.findAll())) execute once, not N times.
+                if (child == forEach.getIterable()) {
+                    return false;
+                }
+                return true;
+            }
+            if (parent instanceof ForStmt
+                    || parent instanceof WhileStmt
+                    || parent instanceof DoStmt) {
+                return true;
+            }
+            child = parent;
+            current = parent.getParentNode();
+        }
+        return false;
+    }
+
     private static boolean isInsideLoopWithinMethod(Node node, MethodDeclaration boundary) {
         Optional<Node> current = node.getParentNode();
         while (current.isPresent()) {
@@ -713,11 +739,29 @@ public final class JavaParserCodeScanner implements CodeScannerPort {
                 extractReceiverName(call)
                         .map(name -> name.toLowerCase(Locale.ROOT))
                         .orElse("");
+        if ("find".equals(methodLower) && receiverLower.contains("matcher")) {
+            return false;
+        }
         if (!receiverLower.isEmpty()
-                && LOOP_SCOPE_MARKERS.stream().anyMatch(receiverLower::contains)) {
+                && matchesScopeMarker(receiverLower)) {
             return true;
         }
         return LOOP_METHOD_PREFIXES.stream().anyMatch(methodLower::startsWith);
+    }
+
+    private static boolean matchesScopeMarker(String receiverLower) {
+        for (String marker : LOOP_SCOPE_MARKERS) {
+            if (marker.equals("repo")) {
+                if (receiverLower.equals("repo") || receiverLower.endsWith("repo")) {
+                    return true;
+                }
+                continue;
+            }
+            if (receiverLower.equals(marker) || receiverLower.endsWith(marker) || receiverLower.contains(marker + "_")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isDownstreamScope(String receiverName, String receiverType) {

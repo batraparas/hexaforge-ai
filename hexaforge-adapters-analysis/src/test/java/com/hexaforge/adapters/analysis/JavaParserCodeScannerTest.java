@@ -373,6 +373,45 @@ class JavaParserCodeScannerTest {
                 .anyMatch(f -> f.rule().equals("empty-catch-block"));
     }
 
+    @Test
+    void avoidsForEachIterableMatcherAndReportsFalsePositives(@TempDir Path tempDir) throws IOException {
+        Path sourceDir = tempDir.resolve("src/main/java/com/example/service");
+        Files.createDirectories(sourceDir);
+        Files.writeString(
+                sourceDir.resolve("LoopFalsePositiveSample.java"),
+                """
+                package com.example.service;
+
+                import java.util.List;
+                import java.util.regex.Matcher;
+                import java.util.regex.Pattern;
+
+                public class LoopFalsePositiveSample {
+                    private final RoleRepository roleRepository;
+
+                    public LoopFalsePositiveSample(RoleRepository roleRepository) {
+                        this.roleRepository = roleRepository;
+                    }
+
+                    public void process(String input, List<String> reports) {
+                        for (String role : roleRepository.findAllRoles()) {
+                            reports.add(role);
+                        }
+                        Matcher matcher = Pattern.compile("a+").matcher(input);
+                        while (matcher.find()) {
+                            reports.add(matcher.group());
+                        }
+                    }
+                }
+                """,
+                StandardCharsets.UTF_8);
+
+        AuditReport report = scanner.scan(tempDir);
+
+        assertThat(report.findings())
+                .noneMatch(f -> f.rule().equals("n-plus-one-loop-call"));
+    }
+
     private static Path resolveLegacyOrderApiDir() {
         List<Path> candidates =
                 List.of(
